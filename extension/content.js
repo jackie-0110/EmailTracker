@@ -57,6 +57,9 @@
       const v = el.getAttribute("data-hovercard-id");
       if (v && v.includes("@")) emails.add(v);
     });
+    // Gmail's tab title has your own address in it
+    const me = document.title.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/)?.[0];
+    if (me) emails.delete(me);
     return { subject: subject || null, recipients: emails.size ? [...emails].join(", ") : null };
   }
 
