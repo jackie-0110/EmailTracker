@@ -1,0 +1,42 @@
+.et-toggle {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 0 10px;
+  height: 28px;
+  border-radius: 14px;
+  font: 500 12px/1 "Google Sans", Roboto, sans-serif;
+  color: #188038;
+  background: #e6f4ea;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.et-toggle.et-off {
+  color: #5f6368;
+  background: #f1f3f4;
+}
+
+.et-badge {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font: 12px/1.4 Roboto, sans-serif;
+  color: #5f6368;
+  background: #f1f3f4;
+}
+.et-badge.et-opened {
+  color: #188038;
+  background: #e6f4ea;
+}
+
+.et-list {
+  margin-right: 6px;
+  font: 500 11px/1 Roboto, sans-serif;
+  color: #9aa0a6;
+}
+.et-list.et-opened {
+  color: #188038;
+}
