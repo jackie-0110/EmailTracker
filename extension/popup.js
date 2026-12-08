@@ -9,34 +9,61 @@ const ago = (t) => {
   return `${Math.round(s / 86400)}d ago`;
 };
 
-async function load() {
-  const res = await call({ type: "list" });
-  const list = $("list");
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+// one pixel per email, so with several recipients we can't tell which one opened it
+function who(recipients) {
+  const list = (recipients || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!list.length) return "Someone";
+  if (list.length === 1) return list[0];
+  return `${list[0]} or ${list.length - 1} other${list.length > 2 ? "s" : ""}`;
+}
+
+const EYE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+async function loadActivity() {
+  const res = await call({ type: "activity" });
+  const list = $("activity");
   list.innerHTML = "";
-  if (!res?.ok) {
-    $("status").textContent = res?.error || "Couldn't reach your Worker.";
-    return;
+  if (!res?.ok) return ($("status").textContent = res?.error || "Couldn't reach your Worker.");
+  $("status").textContent = res.data.activity.length ? "" : "No opens yet.";
+  for (const a of res.data.activity) {
+    const li = el("li");
+    li.innerHTML = EYE;
+    const body = el("div");
+    const line = el("div");
+    line.append(el("span", "who", who(a.recipients)), el("span", "what", " opened your email"));
+    line.title = a.recipients || "";
+    body.append(line, el("div", "sub", `${a.subject || "(no subject)"} · ${ago(a.at)}`));
+    li.append(body);
+    list.append(li);
   }
+}
+
+async function loadEmails() {
+  const res = await call({ type: "list" });
+  const list = $("emails");
+  list.innerHTML = "";
+  if (!res?.ok) return ($("status").textContent = res?.error || "Couldn't reach your Worker.");
   // drafts that were thrown away never got a subject or recipient
   const emails = res.data.emails.filter((e) => e.subject || e.recipients);
   $("status").textContent = emails.length ? "" : "No tracked emails yet.";
   for (const e of emails) {
-    const li = document.createElement("li");
-    const subj = document.createElement("div");
-    subj.className = "subj";
-    subj.textContent = e.subject || "(no subject)";
-    const to = document.createElement("div");
-    to.className = "to";
-    to.textContent = e.recipients || "";
-    const opens = document.createElement("div");
-    opens.className = "opens" + (e.opens ? " yes" : "");
-    opens.textContent = e.opens ? `✓✓ Opened ${e.opens}× · last ${ago(e.lastOpen)}` : "✓ Not opened yet";
-    const times = document.createElement("div");
-    times.className = "times";
-    const del = document.createElement("button");
-    del.className = "del";
+    const li = el("li");
+    const opens = el(
+      "div",
+      "opens" + (e.opens ? " yes" : ""),
+      e.opens ? `✓✓ Opened ${e.opens}× · last ${ago(e.lastOpen)}` : "✓ Not opened yet",
+    );
+    const times = el("div", "times");
+    const del = el("button", "del", "×");
     del.title = "Stop tracking and delete";
-    del.textContent = "×";
     del.addEventListener("click", async (ev) => {
       ev.stopPropagation();
       await call({ type: "remove", id: e.id });
@@ -49,12 +76,23 @@ async function load() {
       times.dataset.loaded = "1";
       const rows = r?.ok ? r.data.opens : [];
       times.textContent = rows.length ? rows.map((o) => new Date(o.at).toLocaleString()).join("\n") : "No opens.";
-      times.style.whiteSpace = "pre-line";
     });
-    li.append(subj, to, opens, times, del);
+    li.append(el("div", "subj", e.subject || "(no subject)"), el("div", "to", e.recipients || ""), opens, times, del);
     list.append(li);
   }
 }
+
+const loaders = { activity: loadActivity, emails: loadEmails };
+
+function show(tab) {
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  $("activity").hidden = tab !== "activity";
+  $("emails").hidden = tab !== "emails";
+  $("status").textContent = "";
+  loaders[tab]();
+}
+
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
 
 chrome.storage.sync.get(["workerUrl", "trackByDefault"], (c) => {
   $("byDefault").checked = c.trackByDefault !== false;
@@ -62,7 +100,7 @@ chrome.storage.sync.get(["workerUrl", "trackByDefault"], (c) => {
     $("status").textContent = "Add your Worker URL and key in Settings first.";
     return;
   }
-  load();
+  show("activity");
 });
 $("byDefault").addEventListener("change", (e) => chrome.storage.sync.set({ trackByDefault: e.target.checked }));
 $("opts").addEventListener("click", (e) => {

@@ -7,11 +7,18 @@
 <body>
   <header>
     <strong>EmailTracker</strong>
-    <label class="switch"><input type="checkbox" id="byDefault" /> Track new emails</label>
+    <a href="#" id="opts" title="Settings">⚙</a>
   </header>
+  <nav>
+    <button class="tab on" data-tab="activity">Latest activity</button>
+    <button class="tab" data-tab="emails">Emails</button>
+  </nav>
   <p id="status"></p>
-  <ul id="list"></ul>
-  <footer><a href="#" id="opts">Settings</a></footer>
+  <ul id="activity"></ul>
+  <ul id="emails" hidden></ul>
+  <footer>
+    <label class="switch"><input type="checkbox" id="byDefault" /> Track new emails</label>
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>
