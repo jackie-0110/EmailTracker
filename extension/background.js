@@ -46,6 +46,7 @@ const handlers = {
   register: (m) => api("/api/emails", { method: "POST", body: JSON.stringify(m.email) }),
   seen: (m) => api("/api/seen", { method: "POST", body: JSON.stringify({ ids: m.ids }) }),
   list: (m) => api("/api/emails" + (m.ids?.length ? `?ids=${m.ids.join(",")}` : "")),
+  activity: () => api("/api/activity?limit=50"),
   opens: (m) => api(`/api/emails/${m.id}`),
   remove: (m) => api(`/api/emails/${m.id}`, { method: "DELETE" }),
 };

@@ -110,6 +110,20 @@ async function list(env: Env, url: URL) {
   return json({ emails: results });
 }
 
+async function activity(env: Env, url: URL) {
+  const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 50, 1), 200);
+  const { results } = await env.DB.prepare(
+    `SELECT o.at, e.id, e.subject, e.recipients
+     FROM opens o JOIN emails e ON e.id = o.email_id
+     WHERE e.sent_at IS NULL OR o.at >= e.sent_at
+     ORDER BY o.at DESC
+     LIMIT ?`,
+  )
+    .bind(limit)
+    .all();
+  return json({ activity: results });
+}
+
 async function detail(env: Env, id: string) {
   const { results } = await env.DB.prepare("SELECT at, ua FROM opens WHERE email_id = ? ORDER BY at DESC LIMIT 200")
     .bind(id)
@@ -143,6 +157,7 @@ export default {
 
     if (path === "/api/emails" && req.method === "GET") return list(env, url);
     if (path === "/api/emails" && req.method === "POST") return register(env, await req.json().catch(() => null));
+    if (path === "/api/activity" && req.method === "GET") return activity(env, url);
     if (path === "/api/seen" && req.method === "POST") return seen(env, await req.json().catch(() => null));
 
     const one = path.match(/^\/api\/emails\/([A-Za-z0-9_-]+)$/);
