@@ -1,8 +1,10 @@
 name = "email-tracker"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
 
 [[d1_databases]]
 binding = "DB"
 database_name = "email-tracker"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "facbcf09-dfa0-4f79-bd12-bac815691008"
